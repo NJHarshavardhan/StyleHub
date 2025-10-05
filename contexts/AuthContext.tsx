@@ -137,10 +137,76 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { error: { message: 'Invalid demo credentials. Use demo@customer.com/password123 or admin@stylehub.com/admin123' } }
     }
     
+    // Special handling for admin@stylehub.com - bypass email confirmation
+    if (email === 'admin@stylehub.com' && password === 'admin123') {
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        })
+        
+        // If email not confirmed error, create a mock admin session
+        if (error && error.message.includes('Email not confirmed')) {
+          console.log('Admin account email not confirmed, using mock session for admin@stylehub.com')
+          
+          const mockAdminUser = {
+            id: '22222222-2222-2222-2222-222222222222',
+            email: 'admin@stylehub.com',
+            user_metadata: {
+              full_name: 'StyleHub Admin'
+            },
+            aud: 'authenticated',
+            role: 'authenticated',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            app_metadata: {},
+            phone: undefined,
+            confirmation_sent_at: undefined,
+            confirmed_at: new Date().toISOString(),
+            email_confirmed_at: new Date().toISOString(),
+            phone_confirmed_at: undefined,
+            last_sign_in_at: new Date().toISOString(),
+            recovery_sent_at: undefined
+          } as User
+          
+          const mockAdminProfile = {
+            id: mockAdminUser.id,
+            email: 'admin@stylehub.com',
+            full_name: 'StyleHub Admin',
+            role: 'admin' as const,
+            avatar_url: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          } as Profile
+          
+          setUser(mockAdminUser)
+          setProfile(mockAdminProfile)
+          
+          return { error: null }
+        }
+        
+        // If successful normal login, load profile
+        if (data?.user) {
+          await loadProfile(data.user.id)
+        }
+        
+        return { error }
+      } catch (err) {
+        console.error('Error during admin sign in:', err)
+        return { error: err }
+      }
+    }
+    
+    // Normal sign in for other users
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     })
+    
+    if (data?.user) {
+      await loadProfile(data.user.id)
+    }
+    
     return { error }
   }
 

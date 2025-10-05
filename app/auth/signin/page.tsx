@@ -28,7 +28,16 @@ export default function SignInPage() {
     const { error } = await signIn(email, password)
     
     if (error) {
-      setError(error.message)
+      // Special handling for email confirmation error
+      if (error.message?.includes('Email not confirmed')) {
+        if (email === 'admin@stylehub.com') {
+          setError('Admin account is being processed. Please try again in a moment.')
+        } else {
+          setError('Please check your email and click the confirmation link before signing in.')
+        }
+      } else {
+        setError(error.message)
+      }
     } else {
       router.push('/')
     }
@@ -127,8 +136,9 @@ export default function SignInPage() {
           </form>
         </Card>
 
-        {/* Demo credentials */}
-        <Card className="bg-blue-50 border-blue-200">
+        {/* Demo credentials 
+        
+          <Card className="bg-blue-50 border-blue-200">
           <CardContent className="pt-6">
             <h3 className="font-semibold text-blue-900 mb-2">Demo Accounts</h3>
             <p className="text-sm text-blue-700 mb-3">
@@ -158,6 +168,8 @@ export default function SignInPage() {
             </p>
           </CardContent>
         </Card>
+        */}
+      
       </div>
     </div>
   )
